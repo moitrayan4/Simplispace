@@ -159,7 +159,7 @@ Simplispace's record; it can't reverse a real unsubscribe, email or block.
 senders (Optional counts half), excluding senders you unsubscribed from. Savings
 estimates use each sender's monthly volume and 10 seconds per email.
 
-**AI second opinions (optional, off by default):** the app can ask the Simplispace AI server (`server/`, a
+**AI second opinions (optional; offered, ticked, on the privacy screen after sign-in):** the app can ask the Simplispace AI server (`server/`, a
 Cloudflare Worker that holds the Groq key) about ambiguous senders. Set its address as `AI_SERVER_URL` in
 `backend/.env`; `build_exe.ps1` ships that address, and never an AI key. Users are identified by a Google ID
 token and limited per account and overall. It gets the sender's name, domain and counts,

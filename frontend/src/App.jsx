@@ -217,7 +217,8 @@ function Check() {
   );
 }
 
-function PrivacyNotice({ email, onAccept }) {
+function PrivacyNotice({ email, aiAvailable, onAccept }) {
+  const [useAi, setUseAi] = useState(true);
   return (
     <div className="login">
       <div className="login-card notice">
@@ -232,11 +233,18 @@ function PrivacyNotice({ email, onAccept }) {
         <ul className="notice-points">
           <li><Check /><span>Simplispace reads your Gmail and never deletes or changes it. It can send an unsubscribe email only if you allow it, and only when you choose to.</span></li>
           <li><Check /><span>Nothing gets unsubscribed until you say so.</span></li>
-          <li><Check /><span>AI second opinions are off by default. If you turn them on and ask for one, that sender’s domain and scoring numbers are sent for analysis. AI also writes an unsubscribe email if you ask it to. Settings shows exactly what is sent, and to whom.</span></li>
+          <li><Check /><span>When you ask AI for a second opinion on a sender, that sender’s domain and scoring numbers are sent through Simplispace’s AI server to the AI provider Groq. AI also writes an unsubscribe email if you ask it to. Settings shows exactly what is sent, and to whom.</span></li>
           <li><Check /><span>Email bodies are never downloaded or sent to an AI provider.</span></li>
         </ul>
 
-        <button className="btn primary wide" onClick={onAccept}>Continue</button>
+        {aiAvailable && (
+          <label className="toggle-row">
+            <input type="checkbox" checked={useAi} onChange={(e) => setUseAi(e.target.checked)} />
+            <span>Use AI second opinions (you can turn this off any time in Settings)</span>
+          </label>
+        )}
+
+        <button className="btn primary wide" onClick={() => onAccept(aiAvailable && useAi)}>Continue</button>
       </div>
     </div>
   );
@@ -2159,11 +2167,13 @@ export default function App() {
     setPage(next);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
-  const [ack, setAck] = useState(() => localStorage.getItem("privacyAck") === "1");
+  // "privacyAck2": everyone sees the notice once more, since it now asks about AI.
+  const [ack, setAck] = useState(() => localStorage.getItem("privacyAck2") === "1");
 
-  function acceptPrivacy() {
-    localStorage.setItem("privacyAck", "1");
+  async function acceptPrivacy(useAi) {
+    localStorage.setItem("privacyAck2", "1");
     setAck(true);
+    if (useAi !== Boolean(status.ai_enabled)) await setAiEnabled(useAi);
   }
 
   async function loadDecisions() {
@@ -2524,7 +2534,7 @@ export default function App() {
       await (deleteData ? api.deleteAccount() : api.logout());
     } catch {}
     if (deleteData) {
-      localStorage.removeItem("privacyAck");
+      localStorage.removeItem("privacyAck2");
       localStorage.removeItem("serviceDecisions");
       setAck(false);
     }
@@ -2544,7 +2554,7 @@ export default function App() {
 
   if (!status.connected) return <LoginScreen />;
 
-  if (!ack) return <PrivacyNotice email={status.email} onAccept={acceptPrivacy} />;
+  if (!ack) return <PrivacyNotice email={status.email} aiAvailable={Boolean(status.ai_available)} onAccept={acceptPrivacy} />;
 
   const [title, subtitle] = VIEW_TITLES[view] || ["Page not found", "This page doesn’t exist in Simplispace."];
 
